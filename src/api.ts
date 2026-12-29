@@ -269,14 +269,14 @@ export const api = {
 
   getAlertLogs: () => requestJson<{ logs: AlertLogEntry[] }>('/api/alerts/logs'),
 
-  sendTestAlert: (caregiverId: string) =>
+  sendTestAlert: (caregiverId: string, mode: 'checkin' | 'unanswered_escalation' = 'checkin') =>
     requestJson<{
       ok: boolean;
       result: { deliveryMode: string; status: string; detail: string };
     }>('/api/alerts/test', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ caregiverId }),
+      body: JSON.stringify({ caregiverId, mode }),
     }),
 
   getTelegramStatus: () =>

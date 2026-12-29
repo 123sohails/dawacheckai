@@ -28,6 +28,7 @@ export function CaregiversPage({ configStatus, onToast }: CaregiversPageProps) {
   const [consentChecked, setConsentChecked] = useState(true);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [sendingReminder, setSendingReminder] = useState(false);
 
   async function loadAll() {
     setLoading(true);
@@ -123,17 +124,46 @@ export function CaregiversPage({ configStatus, onToast }: CaregiversPageProps) {
     }
   }
 
-  async function handleSendTest(cg: CaregiverContact) {
+  async function handleSendTest(
+    cg: CaregiverContact,
+    mode: 'checkin' | 'unanswered_escalation' = 'checkin',
+  ) {
     setError(null);
-    setSendingId(cg.id);
+    setSendingId(`${cg.id}:${mode}`);
     try {
-      const res = await api.sendTestAlert(cg.id);
+      const res = await api.sendTestAlert(cg.id, mode);
       await loadAll();
-      onToast(res.result.detail);
+      onToast(
+        mode === 'unanswered_escalation' && res.result.status === 'sent'
+          ? '30-min unanswered escalation sent!'
+          : res.result.detail,
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not send test alert.');
     } finally {
       setSendingId(null);
+    }
+  }
+
+  async function handleSendDoseReminder() {
+    setError(null);
+    setSendingReminder(true);
+    try {
+      const res = await api.sendTestTelegramReminder({});
+      await loadAll();
+      if (res.result.status === 'sent') {
+        onToast(
+          res.result.voiceSent
+            ? 'Dose reminder sent to Telegram with voice and Taken / Not Taken buttons!'
+            : 'Dose reminder sent to Telegram with Taken / Not Taken buttons!',
+        );
+      } else {
+        setError(res.result.detail || 'Could not send Telegram dose reminder.');
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not send Telegram dose reminder.');
+    } finally {
+      setSendingReminder(false);
     }
   }
 
@@ -161,11 +191,23 @@ export function CaregiversPage({ configStatus, onToast }: CaregiversPageProps) {
         </div>
       )}
       {!twilioLive && telegramLive && (
-        <div className="rounded-2xl bg-[#E4EDE5] px-5 py-4 text-[15px] text-[#25352C]">
-          <span className="font-semibold text-[#315C45]">Live Telegram alerts ready:</span> Choose{' '}
-          <strong>Telegram</strong> below to send real family alerts via{' '}
-          <strong>@{configStatus?.telegram?.botUsername || 'Dawacheckbot'}</strong> for free.
-          SMS/WhatsApp remain in Demo Mode unless Twilio is added.
+        <div className="flex flex-col justify-between gap-3 rounded-2xl bg-[#E4EDE5] px-5 py-4 text-[15px] text-[#25352C] sm:flex-row sm:items-center">
+          <div>
+            <span className="font-semibold text-[#315C45]">Live Telegram alerts ready:</span> Choose{' '}
+            <strong>Telegram</strong> below to send real family alerts via{' '}
+            <strong>@{configStatus?.telegram?.botUsername || 'Dawacheckbot'}</strong> for free.
+            SMS/WhatsApp remain in Demo Mode unless Twilio is added.
+          </div>
+          <button
+            type="button"
+            onClick={handleSendDoseReminder}
+            disabled={sendingReminder}
+            title="Sends a live medicine reminder with Taken / Not Taken buttons and Bulbul voice audio to the linked Telegram chat"
+            className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-xl bg-[#315C45] px-4 py-2 text-[14px] font-semibold text-white hover:bg-[#264836] disabled:opacity-50 cursor-pointer whitespace-nowrap"
+          >
+            <Send className="h-4 w-4" aria-hidden="true" />
+            <span>{sendingReminder ? 'Sending...' : 'Send dose reminder now'}</span>
+          </button>
         </div>
       )}
 
@@ -230,13 +272,31 @@ export function CaregiversPage({ configStatus, onToast }: CaregiversPageProps) {
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleSendTest(cg)}
-                        disabled={sendingId === cg.id || !cg.consentGranted}
+                        onClick={() => handleSendTest(cg, 'checkin')}
+                        disabled={Boolean(sendingId) || !cg.consentGranted}
                         title={!cg.consentGranted ? 'Enable sharing permission first' : 'Send check-in alert'}
                         className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#E4EDE5] px-4 py-2 text-[14px] font-semibold text-[#25352C] hover:bg-[#CFE0D1] disabled:opacity-50 cursor-pointer whitespace-nowrap"
                       >
                         <Send className="h-4 w-4" aria-hidden="true" />
-                        <span>{sendingId === cg.id ? 'Sending...' : 'Test check-in'}</span>
+                        <span>{sendingId === `${cg.id}:checkin` ? 'Sending...' : 'Test check-in'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleSendTest(cg, 'unanswered_escalation')}
+                        disabled={Boolean(sendingId) || !cg.consentGranted}
+                        title={
+                          !cg.consentGranted
+                            ? 'Enable sharing permission first'
+                            : 'Simulate a 30-minute unanswered dose escalation alert'
+                        }
+                        className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#FBF0DC] px-4 py-2 text-[14px] font-semibold text-[#8A520F] hover:bg-[#F3E2BE] disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                      >
+                        <Bell className="h-4 w-4" aria-hidden="true" />
+                        <span>
+                          {sendingId === `${cg.id}:unanswered_escalation`
+                            ? 'Sending...'
+                            : 'Test unanswered alert'}
+                        </span>
                       </button>
                       <button
                         type="button"

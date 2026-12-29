@@ -1548,7 +1548,12 @@ app.get('/api/alerts/logs', (_req, res) => {
 });
 
 app.post('/api/alerts/test', async (req, res) => {
-  const parsed = z.object({ caregiverId: z.string().min(1) }).safeParse(req.body);
+  const parsed = z
+    .object({
+      caregiverId: z.string().min(1),
+      mode: z.enum(['checkin', 'unanswered_escalation']).optional().default('checkin'),
+    })
+    .safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: 'Please select a caregiver contact.' });
     return;
@@ -1567,7 +1572,20 @@ app.post('/api/alerts/test', async (req, res) => {
     return;
   }
   const user = getOrCreatePrimaryUser();
-  const message = `DawaCheck check-in test for ${user.name}: Your caregiver alert channel is connected. You will receive updates if a dose is marked Not Taken, left unanswered, or confirmed (if enabled).`;
+  let eventType: 'test_checkin' | 'unanswered_escalation' = 'test_checkin';
+  let message = `DawaCheck check-in test for ${user.name}: Your caregiver alert channel is connected. You will receive updates if a dose is marked Not Taken, left unanswered, or confirmed (if enabled).`;
+
+  if (parsed.data.mode === 'unanswered_escalation') {
+    eventType = 'unanswered_escalation';
+    const today = getTodayDateString();
+    const allToday = getRemindersForDate(today);
+    const sample = allToday.find((r) => r.todayStatus === 'pending') || allToday[0];
+    const medName = sample?.medicineName || 'Lisinopril';
+    const strength = sample?.strength || '10 mg';
+    const timeOfDay = sample?.timeOfDay || '08:00';
+    message = `DawaCheck Reminder Check-In: ${user.name} has not confirmed ${medName} ${strength} (scheduled for ${timeOfDay}, 30 min ago). Please consider calling to check in.`;
+  }
+
   const { channel, sent, destination } = await dispatchToCaregiver(cg, message);
 
   const id = `alert-${crypto.randomUUID().slice(0, 12)}`;
@@ -1576,7 +1594,7 @@ app.post('/api/alerts/test', async (req, res) => {
     INSERT INTO alert_logs (
       id, user_id, caregiver_id, caregiver_name, phone, channel, event_type,
       message, delivery_mode, status, provider_ref, detail, created_at
-    ) VALUES (?, ?, ?, ?, ?, ?, 'test_checkin', ?, ?, ?, ?, ?, ?)
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     id,
     DEMO_USER_ID,
@@ -1584,6 +1602,7 @@ app.post('/api/alerts/test', async (req, res) => {
     String(cg.name),
     destination,
     channel,
+    eventType,
     message,
     sent.deliveryMode,
     sent.status,

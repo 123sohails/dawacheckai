@@ -251,7 +251,7 @@ export function RemindersPage({
               </h3>
             </div>
             <p className="mt-1.5 text-[15px] text-[#506357]">
-              Plays a gentle chime and spoken Bulbul reminder automatically in English, Hindi, or Telugu when a scheduled dose is due while this tab is open.
+              Plays a gentle chime and spoken Bulbul reminder automatically in your selected language (8 supported languages) when a scheduled dose is due while this tab is open.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
