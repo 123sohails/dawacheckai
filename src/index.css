@@ -1,0 +1,90 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #315c45;
+  --color-primary-hover: #264836;
+  --color-cream: #f7f1e3;
+  --color-cream-deep: #ede5d2;
+  --color-sage: #e4ede5;
+  --color-sage-strong: #cfe0d1;
+  --color-ink: #25352c;
+  --color-ink-muted: #506357;
+  --color-line: #d6dfd2;
+  --color-warn-bg: #fbf0dc;
+  --color-warn-ink: #8a520f;
+  --color-alert-bg: #fbeae8;
+  --color-alert-ink: #922c2c;
+
+  --font-display: "Fraunces", "Noto Sans Devanagari", "Noto Sans Telugu", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", "Noto Sans Devanagari", "Noto Sans Telugu", system-ui, -apple-system, sans-serif;
+}
+
+:root {
+  color-scheme: light;
+  background-color: #f7f1e3;
+  color: #25352c;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html[data-text-scale="large"] {
+  font-size: 112.5%;
+}
+
+html[data-text-scale="xlarge"] {
+  font-size: 122%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: #f7f1e3;
+  color: #25352c;
+  line-height: 1.58;
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-display);
+  text-wrap: balance;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 60;
+  background: #315c45;
+  color: #ffffff;
+  padding: 0.75rem 1.25rem;
+  border-radius: 0 0 0.75rem 0;
+  font-weight: 600;
+}
+
+.skip-link:focus {
+  left: 0;
+}
+
+:focus-visible {
+  outline: 3px solid #315c45;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

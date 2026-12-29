@@ -1,0 +1,6 @@
+{
+  "name": "DawaCheck",
+  "description": "Voice-first prescription understanding and medication companion designed for elderly users, with Sarvam AI integration and regional-language voice reminders.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": []
+}
